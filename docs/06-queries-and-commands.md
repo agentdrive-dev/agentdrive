@@ -87,7 +87,7 @@ Commands:
 | `frunk-open` | signed `frunk-open` | yes, one time. The sentence names open frunk |
 | `remote-start` | signed `drive` | yes, one time. The sentence names enable remote start |
 | `climate-keeper off` | signed `climate-keeper off` | no |
-| `climate-keeper keep`, `dog`, `camp` | signed `climate-keeper` | yes, one time, because it uses energy. The sentence names climate keeper keep, climate keeper dog, or climate keeper camp |
+| `climate-keeper keep` (Keep climate on), `dog` (Dog mode), `camp` (Camp mode) | signed `climate-keeper` | yes, one time, because it uses energy. The sentence names climate keeper keep, climate keeper dog, or climate keeper camp |
 | `charge-port open`, `charge-port close` | signed `charge-port-open` or `charge-port-close` | yes, one time. The sentence names open charge port or close charge port |
 | `seat-cool <seat> <level>` | signed `seat-cooler` | no |
 | `seat-climate <seat> on` or `off` | signed `auto-seat-and-climate` | no |
@@ -176,7 +176,7 @@ agentdrive software schedule 2h --confirm "I confirm schedule software update"
 agentdrive software cancel --confirm "I confirm cancel software update"
 ```
 
-`climate-keeper` signs `set_climate_keeper_mode`. `off` does not need a confirmation. `keep`, `dog`, and `camp` do, because they use energy. A scheduled job cannot supply that sentence. Upstream `tesla-control` does not include this subcommand, so the installer adds `climate-keeper` to the local build. The manual override is not sent.
+`camp` is Camp mode, `dog` is Dog mode, and `keep` is Keep climate on. `off` turns climate keeper off. `climate-keeper` signs `set_climate_keeper_mode`. `off` does not need a confirmation. `keep`, `dog`, and `camp` do, because they use energy. You can ask the assistant in plain words, for example turn on camp mode. A scheduled job cannot supply that sentence. Upstream `tesla-control` does not include this subcommand, so the installer adds `climate-keeper` to the local build. The manual override is not sent.
 
 `charge-port open` and `charge-port close` sign `charge_port_door_open` and `charge_port_door_close`. Both need a confirmation. If the port does not close because a cable is plugged in, the command says so and is not sent again.
 
