@@ -124,6 +124,10 @@ def vehicle_payload(**parts):
             "pr": 0,
             "ft": 0,
             "rt": 0,
+            "fd_window": 0,
+            "fp_window": 0,
+            "rd_window": 0,
+            "rp_window": 0,
         },
     }
     for name, value in parts.items():
@@ -399,6 +403,8 @@ def test_ranges_and_signed_commands(monkeypatch):
     assert PUBLIC_COMMANDS["trunk-open"] == "trunk_open"
     assert PUBLIC_COMMANDS["trunk-close"] == "trunk_close"
     assert PUBLIC_COMMANDS["frunk-open"] == "frunk_open"
+    assert PUBLIC_COMMANDS["window-vent"] == "window_vent"
+    assert PUBLIC_COMMANDS["window-close"] == "window_close"
     assert PUBLIC_COMMANDS["remote-start"] == "remote_start"
     assert "frunk-close" not in PUBLIC_COMMANDS
     assert "close-frunk" not in PUBLIC_COMMANDS
@@ -567,6 +573,8 @@ def test_cli_lists_parked_commands_and_rejects_bad_ranges(tmp_path, capsys):
         "trunk-open",
         "trunk-close",
         "frunk-open",
+        "window-vent",
+        "window-close",
         "remote-start",
     ):
         assert name in choices

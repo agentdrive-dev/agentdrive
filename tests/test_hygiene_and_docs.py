@@ -125,8 +125,8 @@ def test_readme_user_guide_renders_on_github_and_pages():
     assert guide.count('width="50%"') == 2
     text = re.sub(r"<[^>]+>", "", guide)
     text = re.sub(r"\s+", " ", text)
-    assert "18 pages · A4 · 9.2 MB" in text
-    assert "18 pages · A4 · 9.5 MB" in text
+    assert "18 pages · A4 · 9.4 MB" in text
+    assert "18 pages · A4 · 11.5 MB" in text
     assert "View online · Download" in text
     assert "View online · 中文版说明书" in text
     assert "Sunny" in guide
@@ -228,7 +228,11 @@ def test_homepage_does_not_list_unfinished_work():
     assert "| `trunk-open`" in commands
     assert "| `trunk-close`" in commands
     assert "| `frunk-open`" in commands
+    assert "| `window-vent`" in commands
+    assert "| `window-close`" in commands
     assert "| `remote-start`" in commands
+    assert "I confirm vent windows" in commands
+    assert "I confirm close windows" in commands
     assert "frunk-close" not in commands
     assert "close-frunk" not in commands
     assert "open rear trunk" in commands

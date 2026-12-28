@@ -13,7 +13,8 @@ protocol:
     location_data. where and where --precise request it only when the
     vehicle is already online. The default where command prints a coarse
     area. Precise coordinates are used only for where --precise and for a
-    departure place taken from the car. They are not written to history.
+    departure place taken from the car, or a window close on a car that
+    still needs latitude and longitude. They are not written to history.
 
 models:
   - id: model_s
@@ -82,6 +83,8 @@ capabilities:
     - bioweapon_on
     - boombox_fart
     - boombox_ping
+    - window_vent
+    - window_close
   charging_reads:
     - nearby_charging_sites
     - charging_history

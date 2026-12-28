@@ -23,6 +23,11 @@ from core.errors import ConfigError
 # The external speaker is `boombox`, added to the local tesla-control build.
 # Upstream does not register it. Sound 0 is a random fart. Sound 2000 is the locate ping.
 # It plays one sound and stops.
+# Windows are upstream `windows-vent` and `windows-close`. Those signed
+# commands are the Fleet API `window_control` actions `vent` and `close`.
+# The signed protocol does not take latitude or longitude. A car that does
+# not speak that protocol still needs lat and lon to close, and the owner
+# must be near the car.
 TOOL_ARGS: dict[str, tuple[str, ...]] = {
     "flash_lights": ("flash-lights",),
     "climate_on": ("climate-on",),
@@ -64,6 +69,8 @@ TOOL_ARGS: dict[str, tuple[str, ...]] = {
     "software_cancel": ("software-update-cancel",),
     "boombox_fart": ("boombox", "0"),
     "boombox_ping": ("boombox", "2000"),
+    "window_vent": ("windows-vent",),
+    "window_close": ("windows-close",),
 }
 
 VERIFY_KIND = {
@@ -107,6 +114,8 @@ VERIFY_KIND = {
     "software_cancel": "software_cancelled",
     "boombox_fart": "parked_only",
     "boombox_ping": "parked_only",
+    "window_vent": "windows_vented",
+    "window_close": "windows_closed",
 }
 
 
@@ -127,6 +136,8 @@ ACTION_NAMES = {
     "bioweapon_on": "turn bioweapon defense on",
     "boombox_fart": "boombox fart",
     "boombox_ping": "boombox ping",
+    "window_vent": "vent windows",
+    "window_close": "close windows",
 }
 
 # Normalized command strings a schedule must not store. `drive` is the signed remote-start command.
@@ -143,6 +154,12 @@ _SCHEDULE_BLOCKED = {
     "close rear trunk",
     "open frunk",
     "drive",
+    "window vent",
+    "window close",
+    "vent windows",
+    "close windows",
+    "windows vent",
+    "windows close",
 }
 
 

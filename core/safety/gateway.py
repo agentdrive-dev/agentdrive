@@ -130,6 +130,10 @@ def _verify(kind: str, observed: Observation, extra_args: list[str]) -> None:
         return
     if kind == "software_cancelled" and (observed.software_update_status or "").lower() != "scheduled":
         return
+    if kind == "windows_vented" and observed.windows_open is True:
+        return
+    if kind == "windows_closed" and observed.windows_open is False:
+        return
     raise VerificationFailed("The vehicle state after the command did not match the request. The command was not sent again.")
 
 

@@ -181,6 +181,8 @@ def test_trunk_frunk_and_remote_start_send_the_signed_command_once():
         ("trunk_open", "I confirm open rear trunk", ["trunk-open"], parked(trunk_open=True)),
         ("trunk_close", "I confirm close rear trunk", ["trunk-close"], parked(trunk_open=False)),
         ("frunk_open", "I confirm open frunk", ["frunk-open"], parked(frunk_open=True)),
+        ("window_vent", "I confirm vent windows", ["windows-vent"], parked(windows_open=True)),
+        ("window_close", "I confirm close windows", ["windows-close"], parked(windows_open=False)),
         ("remote_start", "I confirm enable remote start", ["drive"], parked()),
     )
     for command, statement, args, after in cases:
