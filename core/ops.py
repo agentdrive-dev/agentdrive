@@ -24,7 +24,7 @@ from pathlib import Path
 from adapters.template import TemplateAdapter
 from core.config import load_regions
 from core.boombox import OVERRIDE_PHRASE, active_window, override_phrase_missing, quiet_refusal
-from core.errors import CommandFailed, ConfigError, ConfirmationRequired, TokenError
+from core.errors import CommandFailed, ConfigError, ConfirmationRequired, TokenError, VerificationFailed
 from core.fleet.area import WhereReport, area_from_vehicle_payload, precise_from_vehicle_payload, precise_point
 from core.fleet.charge_schedule import (
     ScheduleReport,
@@ -41,7 +41,7 @@ from core.fleet.departure import (
 )
 from core.fleet.charging import format_history, format_invoice_saved, format_invoice_skipped, parse_invoice_id
 from core.fleet.commands import TeslaControl
-from core.fleet.failures import clarify_command_failure
+from core.fleet.failures import clarify_command_failure, protocol_unsupported
 from core.fleet.credentials import load_client_credentials
 from core.fleet.check_state import apply_rising_edge
 from core.fleet.health import (
@@ -72,6 +72,7 @@ from core.paths import resolve_key, resolve_token_file
 from core.profile.owner import load_profile
 from core.redact import mask_vin, redact
 from core.safety.gateway import Gateway
+from core.safety.parked import require_parked
 
 MILES_TO_KM = 1.609344
 DATA_ENDPOINTS = ["charge_state", "climate_state", "vehicle_state", "drive_state"]
@@ -119,7 +120,11 @@ PUBLIC_COMMANDS = {
     "software-cancel": "software_cancel",
     "boombox-fart": "boombox_fart",
     "boombox-ping": "boombox_ping",
+    "window-vent": "window_vent",
+    "window-close": "window_close",
 }
+
+WINDOW_COMMANDS = {"window-vent", "window-close"}
 
 BOOMBOX_COMMANDS = {"boombox-fart", "boombox-ping"}
 
@@ -554,12 +559,22 @@ class App:
                 confirm_suffix=confirm_suffix,
             )
         except CommandFailed as exc:
-            clarified = clarify_command_failure(name, str(exc))
-            if clarified:
-                raise CommandFailed(clarified) from exc
-            raise
+            if name in WINDOW_COMMANDS and protocol_unsupported(str(exc)):
+                observed = self._window_rest_after_unsigned_car(
+                    name,
+                    key=_key,
+                    observation=observation,
+                    observe=observe,
+                )
+            else:
+                clarified = clarify_command_failure(name, str(exc))
+                if clarified:
+                    raise CommandFailed(clarified) from exc
+                raise
         if name == "charge-amps" and extra_args:
             return _tagged(charge_amps_result(extra_args[0], observed), label)
+        if name in WINDOW_COMMANDS:
+            return _tagged(_window_result(name, observed), label)
         return _tagged(f"OK: {_result_name(name, extra_args)}", label)
 
     def _reject_unsupported(self, name: str, key: str, observation: Observation) -> None:
@@ -762,6 +777,61 @@ class App:
             sleep=sleep,
         )
 
+    def _window_rest_after_unsigned_car(self, name: str, *, key: str, observation: Observation, observe) -> Observation:
+        """Send window_control when the signed protocol is not available.
+
+        Vent ignores latitude and longitude. Close uses the car's own
+        location from a fresh read. That point is not printed or stored.
+        The owner still has to be near the car.
+        """
+        require_parked(observation.shift_state, observation.speed)
+        if name == "window-close":
+            latitude, longitude = self._read_window_close_location(key)
+        else:
+            latitude, longitude = 0, 0
+        action = "close" if name == "window-close" else "vent"
+        try:
+            self.reader.window_control(key, action, latitude, longitude)
+        except QueryError as exc:
+            clarified = clarify_command_failure(name, str(exc))
+            raise CommandFailed(
+                clarified or "The window command failed. The command was not sent again."
+            ) from exc
+        try:
+            observed = observe()
+        except Exception as exc:
+            raise VerificationFailed("The follow-up read failed. The command was not sent again.") from exc
+        require_parked(observed.shift_state, observed.speed)
+        if name == "window-vent" and observed.windows_open is not True:
+            raise VerificationFailed("The vehicle state after the command did not match the request. The command was not sent again.")
+        if name == "window-close" and observed.windows_open is not False:
+            raise VerificationFailed("The vehicle state after the command did not match the request. The command was not sent again.")
+        return observed
+
+    def _read_window_close_location(self, key: str) -> tuple[str, str]:
+        """Read the car's location for a close that still needs coordinates.
+
+        A 408 is not followed by another wake. The point is not printed.
+        """
+        try:
+            payload = self.reader.vehicle_data(key, LOCATION_ENDPOINTS)
+        except VehicleAsleep as exc:
+            raise ConfigError(
+                "The car must be online to close the windows. The command was not sent."
+            ) from exc
+        if location_scope_denied(payload):
+            raise ConfigError(
+                "The token cannot read vehicle location. "
+                "Re-authorize and include the vehicle_location scope."
+            )
+        point = precise_point(payload)
+        if point is None:
+            raise ConfigError(
+                "Closing the windows needs the car's location, and the car did not return one. "
+                "The command was not sent."
+            )
+        return point
+
     def _read_precise_location(self, key: str) -> tuple[str, str]:
         """Read location_data. A 408 is not followed by another wake."""
         try:
@@ -821,6 +891,16 @@ class App:
                 return _tagged("OK: departure set id " + " ".join(found), label)
             return _tagged("OK: departure set", label)
         return _tagged(f"OK: departure remove {tool_args[-1]}", label)
+
+
+def _window_result(name: str, observed: Observation) -> str:
+    if observed.windows_open is True:
+        state = "open"
+    elif observed.windows_open is False:
+        state = "closed"
+    else:
+        state = "unknown"
+    return f"OK: {name}\nWindows: {state}"
 
 
 def _tagged(text: str, label: str) -> str:

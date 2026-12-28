@@ -86,6 +86,8 @@ REQUEST_ACTIONS = {
     "bioweapon-on",
     "boombox-fart",
     "boombox-ping",
+    "window-vent",
+    "window-close",
 }
 
 
@@ -235,6 +237,8 @@ def expand_action(token: str) -> list[tuple[str, str]]:
         return [(name, "request") for name in CHARGING_ACTIONS]
     if text == "boombox":
         return [("boombox-fart", "request"), ("boombox-ping", "request")]
+    if text == "windows":
+        return [("window-vent", "request"), ("window-close", "request")]
     if text in REQUEST_ACTIONS:
         return [(text, "request")]
     if text in DIRECT_ACTIONS:

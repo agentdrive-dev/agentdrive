@@ -31,6 +31,7 @@ personal_endpoints:
   charging_history: /api/1/dx/charging/history
   charging_invoice: /api/1/dx/charging/invoice/{invoice_id}
   release_notes: /api/1/vehicles/{vehicle_id}/release_notes
+  window_control: /api/1/vehicles/{vehicle_id}/command/window_control
 
 # Business-only routes. The client refuses these even if a caller asks.
 blocked_endpoints:

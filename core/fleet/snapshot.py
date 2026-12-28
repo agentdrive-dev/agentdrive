@@ -2,8 +2,9 @@
 
 Drive-state latitude and longitude are not copied onto this observation.
 status, check, and report do not request location_data. Precise coordinates
-are read only when the caller asks: where --precise, or a departure place
-taken from the car. History does not store them. Charging-timetable and
+are read only when the caller asks: where --precise, a departure place
+taken from the car, or a window close on a car that still needs latitude
+and longitude. History does not store them. Charging-timetable and
 departure-schedule places stay on those rows, which only those commands print.
 """
 
@@ -66,6 +67,7 @@ class Observation:
     car_version: str | None = None
     software_update_status: str | None = None
     software_update_version: str | None = None
+    windows_open: bool | None = None
 
 
 def _section(payload: dict, name: str) -> dict:
@@ -117,6 +119,12 @@ _HARD_WARNINGS = (
     "tpms_hard_warning_rl",
     "tpms_hard_warning_rr",
 )
+_WINDOW_KEYS = (
+    "fd_window",
+    "fp_window",
+    "rd_window",
+    "rp_window",
+)
 _CLOSURE_KEYS = (
     "df",
     "dr",
@@ -124,10 +132,7 @@ _CLOSURE_KEYS = (
     "pr",
     "ft",
     "rt",
-    "fd_window",
-    "fp_window",
-    "rd_window",
-    "rp_window",
+    *_WINDOW_KEYS,
 )
 
 
@@ -380,4 +385,18 @@ def from_vehicle_data(payload: dict) -> Observation:
         car_version=_text(vehicle.get("car_version")),
         software_update_status=_text(update.get("status")) if update else None,
         software_update_version=_text(update.get("version")) if update else None,
+        windows_open=_windows_open(vehicle),
     )
+
+
+def _windows_open(vehicle: dict) -> bool | None:
+    """True when any reported window is open. Vent leaves the glass open a little."""
+    present = [key for key in _WINDOW_KEYS if key in vehicle]
+    if not present:
+        return None
+    opened = [_open_closure(vehicle.get(key)) for key in present]
+    if any(item is True for item in opened):
+        return True
+    if all(item is False for item in opened):
+        return False
+    return None

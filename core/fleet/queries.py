@@ -111,6 +111,31 @@ class FleetReader:
         path = fill_path(endpoint(self.regions, "vehicle"), vehicle_id=_check_vehicle_id(vehicle_id))
         return self._get(path)
 
+    def window_control(self, vehicle_id: str, command: str, latitude, longitude) -> dict:
+        """POST window_control for a car that does not take the signed command.
+
+        ``command`` is ``vent`` or ``close``. Latitude and longitude are sent
+        only on this request. They are not copied into the returned payload
+        or into an error.
+        """
+        action = str(command or "").strip().lower()
+        if action not in {"vent", "close"}:
+            raise QueryError("window_control command must be vent or close")
+        path = fill_path(endpoint(self.regions, "window_control"), vehicle_id=_check_vehicle_id(vehicle_id))
+        headers = self._headers()
+        headers["Content-Type"] = "application/json"
+        body = json.dumps(
+            {"command": action, "lat": float(latitude), "lon": float(longitude)},
+            separators=(",", ":"),
+        ).encode("utf-8")
+        status, payload = self.http.request_json("POST", self._url(path), headers, body=body)
+        if status >= 400:
+            raise QueryError("Window command failed", status=status)
+        response = payload.get("response") if isinstance(payload, dict) else None
+        if isinstance(response, dict) and response.get("result") is False:
+            raise QueryError("Window command failed")
+        return payload if isinstance(payload, dict) else {}
+
     def wake(self, vehicle_id: str) -> dict:
         path = fill_path(endpoint(self.regions, "wake_up"), vehicle_id=_check_vehicle_id(vehicle_id))
         return self._post(path)

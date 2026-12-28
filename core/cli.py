@@ -127,6 +127,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("trunk-open", parents=[confirmed], help="Open the rear trunk. Needs a confirmation.")
     sub.add_parser("trunk-close", parents=[confirmed], help="Close the rear trunk when the vehicle can. Needs a confirmation.")
     sub.add_parser("frunk-open", parents=[confirmed], help="Open the front trunk. Needs a confirmation.")
+    sub.add_parser("window-vent", parents=[confirmed], help="Vent all windows. Needs a confirmation.")
+    sub.add_parser("window-close", parents=[confirmed], help="Close all windows. Needs a confirmation.")
     sub.add_parser(
         "remote-start",
         parents=[confirmed],

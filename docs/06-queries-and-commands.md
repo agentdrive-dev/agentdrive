@@ -4,7 +4,7 @@
 
 ![Park check, one-time confirmation for sensitive actions, then one send and a fresh read](images/command-safety.svg)
 
-Reads use the Fleet API: the vehicle list, `vehicle_data`, and wake. Location on firmware 2023.38 and later needs the `location_data` endpoint and the `vehicle_location` scope. `status` and `check` do not request that endpoint. `where` and `where --precise` request it only when the vehicle list already says the car is online. Precise coordinates are used only when you ask for them (`where --precise`, or a departure place taken from the car) and are not written to the local history.
+Reads use the Fleet API: the vehicle list, `vehicle_data`, and wake. Location on firmware 2023.38 and later needs the `location_data` endpoint and the `vehicle_location` scope. `status` and `check` do not request that endpoint. `where` and `where --precise` request it only when the vehicle list already says the car is online. Precise coordinates are used only when you ask for them (`where --precise`, a departure place taken from the car, or a window close on a car that still needs latitude and longitude) and are not written to the local history.
 
 `agentdrive status` reads charge, climate, and vehicle state, including tyre pressures and TPMS warnings. If the vehicle list says the car is asleep, status sends one wake and then polls for up to 45 seconds. The VIN is masked. Tokens are not printed.
 
@@ -85,6 +85,8 @@ Commands:
 | `trunk-open` | signed `trunk-open` | yes, one time. The sentence names open rear trunk |
 | `trunk-close` | signed `trunk-close` | yes, one time. The sentence names close rear trunk |
 | `frunk-open` | signed `frunk-open` | yes, one time. The sentence names open frunk |
+| `window-vent` | signed `windows-vent` | yes, one time. The sentence names vent windows |
+| `window-close` | signed `windows-close` | yes, one time. The sentence names close windows |
 | `remote-start` | signed `drive` | yes, one time. The sentence names enable remote start |
 | `climate-keeper off` | signed `climate-keeper off` | no |
 | `climate-keeper keep` (Keep climate on), `dog` (Dog mode), `camp` (Camp mode) | signed `climate-keeper` | yes, one time, because it uses energy. The sentence names climate keeper keep, climate keeper dog, or climate keeper camp |
@@ -106,7 +108,7 @@ Commands:
 | `news` | no signed command; reads the official Tesla site for the owner's country | no, and it does not wake the car |
 | `service`, `service log rotation`, `service log replacement`, `service log maintenance` | no signed command; uses the saved odometer | no, and it does not wake the car |
 
-Unlock, turning sentry off, every charging change, setting or removing a departure schedule, the rear trunk, the front trunk, remote start, climate keeper keep, dog, and camp, opening or closing the charge port, turning bioweapon defense on, scheduling or cancelling a software update, and the external speaker go through the existing confirmation layer. A schedule cannot confirm them and cannot run sentry off, the trunk, the front trunk, remote start, a departure schedule change, climate keeper keep, dog, or camp, the charge port, bioweapon defense on, a software update, or the external speaker. When a nickname is in use for that command, the confirmation also names the car. `I confirm unlock on daily` approves unlock for the car named daily. `I confirm unlock` does not. With one car and no `--car`, the sentence stays `I confirm unlock`. The prompt is `Confirm unlock on daily. Type a sentence that names the action and the car and includes confirm:`. The result line names the car too: `OK: unlock on daily`. The health check stays `agentdrive check`. The morning job stays `agentdrive history due`. State-changing commands are sent only in Park at speed 0, then read back once.
+Unlock, turning sentry off, every charging change, setting or removing a departure schedule, the rear trunk, the front trunk, the windows, remote start, climate keeper keep, dog, and camp, opening or closing the charge port, turning bioweapon defense on, scheduling or cancelling a software update, and the external speaker go through the existing confirmation layer. A schedule cannot confirm them and cannot run sentry off, the trunk, the front trunk, the windows, remote start, a departure schedule change, climate keeper keep, dog, or camp, the charge port, bioweapon defense on, a software update, or the external speaker. When a nickname is in use for that command, the confirmation also names the car. `I confirm unlock on daily` approves unlock for the car named daily. `I confirm unlock` does not. With one car and no `--car`, the sentence stays `I confirm unlock`. The prompt is `Confirm unlock on daily. Type a sentence that names the action and the car and includes confirm:`. The result line names the car too: `OK: unlock on daily`. The health check stays `agentdrive check`. The morning job stays `agentdrive history due`. State-changing commands are sent only in Park at speed 0, then read back once.
 
 ## Several cars
 
@@ -123,7 +125,7 @@ agentdrive unlock --car weekend --confirm "I confirm unlock on weekend"
 
 ## Family members
 
-You can register a handle for someone in the household and choose what they may ask for. Low-risk reads and parked actions that you allow run directly. Unlock, charging changes, turning sentry off, the trunk, the front trunk, remote start, departure changes, climate keeper keep, dog, and camp, bioweapon defense on, the charge port, a software update, and the external speaker do not. Those become a pending request. A family member cannot override boombox quiet hours. An approval still obeys quiet hours unless you approve with `--override`. The command prints text for the assistant to relay to you. AgentDrive does not send that message itself.
+You can register a handle for someone in the household and choose what they may ask for. Low-risk reads and parked actions that you allow run directly. Unlock, charging changes, turning sentry off, the trunk, the front trunk, the windows, remote start, departure changes, climate keeper keep, dog, and camp, bioweapon defense on, the charge port, a software update, and the external speaker do not. Those become a pending request. A family member cannot override boombox quiet hours. An approval still obeys quiet hours unless you approve with `--override`. The command prints text for the assistant to relay to you. AgentDrive does not send that message itself.
 
 ```bash
 agentdrive family add rider
@@ -252,6 +254,20 @@ Quiet hours default to 00:00-06:00 local time. The end time is not included, so 
 A family member cannot run boombox and cannot override quiet hours. `agentdrive family allow rider boombox` lets them request either sound. The command writes a pending request. Approving it still obeys quiet hours. `agentdrive request approve <id> --override` is how the owner plays it during quiet hours. That approval uses the same `despite quiet hours` confirmation.
 
 Upstream `tesla-control` does not include this subcommand. The published vehicle-command protocol leaves the action out, and its proxy reports `remote_boombox` as not implemented. The installer adds `boombox` to the local build. The signed message is the infotainment BoomboxAction: VehicleAction field 64, with the sound id in field 1. If you only pull the code, AgentDrive rebuilds that tool the next time a command needs it.
+
+## Windows
+
+```bash
+agentdrive window-vent --confirm "I confirm vent windows"
+agentdrive window-close --confirm "I confirm close windows"
+agentdrive window-vent --car Sunny --confirm "I confirm vent windows on Sunny"
+```
+
+`window-vent` lowers every window to the vent position. `window-close` closes every window. Both need a fresh confirmation. With a nickname the sentence also names the car: `I confirm vent windows on Sunny` or `I confirm close windows on Sunny`. A schedule cannot supply that confirmation and cannot run either command. The car must be in Park at speed 0. If the vehicle list says the car is not online, this uses the same wake the other parked commands use. After the command, a follow-up read reports whether the windows are open or closed. That read does not wake a sleeping car.
+
+The signed commands are `windows-vent` and `windows-close`. Those are the Fleet API `window_control` actions `vent` and `close`. On a car that speaks the command protocol, close does not send latitude or longitude. On a car that still needs them, close reads the car's current location after the same wake, sends that point with the close, and does not print or store the coordinates. You still need to be near the car. Vent does not need a location. If close fails because you are not near the car, the command is not sent again.
+
+A family member cannot vent or close the windows directly. `agentdrive family allow rider windows` lets them request either action. The command writes a pending request. The owner approves it with `agentdrive request approve <id>`.
 
 ## Rear trunk, front trunk, and remote start
 
